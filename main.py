@@ -1,5 +1,1 @@
-class abs{
-    m1(){
-        this is m1
-    }
-}
+print("main python file method")
