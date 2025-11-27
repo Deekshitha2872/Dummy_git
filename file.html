@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Genesys Registration — Demo</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#ffffff;--accent:#0b5fff;--muted:#6b7280}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);margin:0;display:flex;align-items:center;justify-content:center;height:100vh}
+    .card{background:var(--card);padding:24px;border-radius:12px;box-shadow:0 6px 20px rgba(20,20,40,0.06);width:360px}
+    h2{margin:0 0 12px 0}
+    label{display:block;font-size:13px;margin-top:10px;color:var(--muted)}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;margin-top:6px;font-size:14px}
+    .btn{display:inline-block;margin-top:14px;background:var(--accent);color:white;padding:10px 14px;border-radius:8px;border:none;cursor:pointer}
+    .link{background:none;border:none;color:var(--accent);cursor:pointer;padding:0;margin-left:8px}
+    .muted{color:var(--muted);font-size:13px;margin-top:8px}
+    .success{color:green;margin-top:10px}
+    .error{color:#c02f2f;margin-top:10px}
+    .demo{background:#eef5ff;padding:10px;border-radius:8px;margin-top:12px;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="card" id="app">
+    <h2 id="title">Login to Genesys (Demo)</h2>
+
+    <div id="form-area">
+      <!-- Forms are injected by JavaScript -->
+    </div>
+
+    <div class="demo">
+      <strong>Demo credentials (sample only):</strong>
+      <div>Username: <code>applicant@genesys.com</code></div>
+      <div>Password: <code>Genesys123!</code></div>
+      <div class="muted">Use the Register form to create your own sample account (stored locally in your browser).</div>
+    </div>
+
+    <div class="muted">This is a <strong>client-side demo</strong>. Do NOT use real passwords. For production, use a secure server and hashed passwords.</div>
+  </div>
+
+<script>
+// Simple client-side registration/login demo using localStorage.
+// NOT for production. Passwords are stored in localStorage (insecure) only for demonstration.
+
+const app = document.getElementById('app');
+const formArea = document.getElementById('form-area');
+const title = document.getElementById('title');
+
+function getUsers(){
+  try{
+    return JSON.parse(localStorage.getItem('genesys_users')||'[]');
+  }catch(e){return []}
+}
+function saveUsers(users){
+  localStorage.setItem('genesys_users', JSON.stringify(users));
+}
+
+function showLogin(){
+  title.textContent = 'Login to Genesys (Demo)';
+  formArea.innerHTML = `
+    <label for="loginEmail">Email</label>
+    <input id="loginEmail" type="email" placeholder="you@example.com">
+
+    <label for="loginPassword">Password</label>
+    <input id="loginPassword" type="password" placeholder="Enter password">
+
+    <button class="btn" id="loginBtn">Login</button>
+    <button class="link" id="showRegister">Register</button>
+
+    <div id="message"></div>
+  `;
+
+  document.getElementById('showRegister').addEventListener('click', showRegister);
+  document.getElementById('loginBtn').addEventListener('click', handleLogin);
+}
+
+function showRegister(){
+  title.textContent = 'Register for Genesys (Demo)';
+  formArea.innerHTML = `
+    <label for="regName">Full name</label>
+    <input id="regName" type="text" placeholder="Your full name">
+
+    <label for="regEmail">Email</label>
+    <input id="regEmail" type="email" placeholder="you@example.com">
+
+    <label for="regPassword">Password</label>
+    <input id="regPassword" type="password" placeholder="Create a password">
+
+    <button class="btn" id="regBtn">Register</button>
+    <button class="link" id="showLogin">Back to Login</button>
+
+    <div id="message"></div>
+  `;
+
+  document.getElementById('showLogin').addEventListener('click', showLogin);
+  document.getElementById('regBtn').addEventListener('click', handleRegister);
+}
+
+function handleRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const password = document.getElementById('regPassword').value;
+  const msg = document.getElementById('message');
+  msg.textContent = '';
+  msg.className = '';
+
+  if(!name || !email || !password){
+    msg.textContent = 'Please fill in all fields.'; msg.className = 'error'; return;
+  }
+  // Basic password check (demo)
+  if(password.length < 6){ msg.textContent = 'Password must be at least 6 characters.'; msg.className = 'error'; return; }
+
+  const users = getUsers();
+  if(users.some(u=>u.email === email)){
+    msg.textContent = 'An account with that email already exists.'; msg.className = 'error'; return;
+  }
+
+  users.push({name, email, password}); // Insecure: storing plain password (demo only)
+  saveUsers(users);
+  msg.textContent = 'Registration successful! You can now login.'; msg.className = 'success';
+  setTimeout(showLogin, 1000);
+}
+
+function handleLogin(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  const msg = document.getElementById('message');
+  msg.textContent = '';
+  msg.className = '';
+
+  if(!email || !password){ msg.textContent = 'Please enter email and password.'; msg.className = 'error'; return; }
+
+  const users = getUsers();
+  // Check against demo account (pre-seeded)
+  const demoEmail = 'applicant@genesys.com';
+  const demoPass  = 'Genesys123!';
+  // Allow demo credentials even if not registered
+  if((email === demoEmail && password === demoPass) || users.some(u=>u.email===email && u.password===password)){
+    msg.textContent = 'Login successful — welcome!'; msg.className = 'success';
+    showWelcome(email);
+  } else {
+    msg.textContent = 'Invalid credentials.'; msg.className = 'error';
+  }
+}
+
+function showWelcome(email){
+  title.textContent = 'Welcome — Genesys Demo';
+  formArea.innerHTML = `
+    <p class="muted">You are signed in as <strong>${email}</strong>.</p>
+    <button class="btn" id="logout">Sign out</button>
+    <div id="message"></div>
+  `;
+  document.getElementById('logout').addEventListener('click', ()=>{ showLogin(); });
+}
+
+// Seed an example user into localStorage for convenience (optional)
+(function seed(){
+  const users = getUsers();
+  if(!users.some(u=>u.email === 'hr@genesys.example')){
+    users.push({name:'HR (Example)', email:'hr@genesys.example', password:'Welcome1'});
+    saveUsers(users);
+  }
+})();
+
+// Initial view
+showLogin();
+</script>
+
+</body>
+</html>
+
+
+
